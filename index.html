@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>
+(function () {
+  try {
+    var s = localStorage.getItem("dm-labs-theme");
+    document.documentElement.setAttribute("data-theme", s === "dark" ? "dark" : "light");
+  } catch (e) {
+    document.documentElement.setAttribute("data-theme", "light");
+  }
+  try {
+    var l = localStorage.getItem("dm-labs-lang");
+    if (l === "en" || l === "pt") document.documentElement.lang = l;
+  } catch (e) {}
+})();
+
+  </script>
+  <title>Conversor de unidades · Daniel Marcos Labs</title>
+  <meta name="description" content="Conversor de comprimento, massa, temperatura e volume. A Daniel Marcos lab." />
+  <style>
+:root {
+  --bg: #F7F8FA;
+  --text: #0F172A;
+  --muted: #64748B;
+  --accent: #0F766E;
+  --accent-hover: #0D9488;
+  --accent-dim: rgba(15, 118, 110, 0.14);
+  --card: #FFFFFF;
+  --line: rgba(15, 23, 42, 0.10);
+  --input: #FFFFFF;
+  --shadow: 0 10px 32px rgba(15, 23, 42, 0.06);
+  --ok: #15803D;
+  --danger: #DC2626;
+  --header-wash: rgba(15, 118, 110, 0.07);
+  --board-empty: #F1F5F9;
+}
+html { color-scheme: light; }
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B1220;
+  --text: #E8EEF7;
+  --muted: #9AA8BC;
+  --accent: #D4AF37;
+  --accent-hover: #E8C547;
+  --accent-dim: rgba(212, 175, 55, 0.16);
+  --card: #121A2B;
+  --line: rgba(232, 238, 247, 0.08);
+  --input: #0B1220;
+  --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --ok: #6FCF97;
+  --danger: #E26D7A;
+  --header-wash: rgba(212, 175, 55, 0.06);
+  --board-empty: #0E1628;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.site-header, .site-footer { padding: 1rem 1.25rem; }
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--header-wash), transparent);
+  flex-wrap: wrap;
+}
+.brand { font-weight: 700; color: var(--text); text-decoration: none; letter-spacing: -0.01em; }
+.brand:hover { color: var(--accent); text-decoration: none; }
+.brand span { color: var(--accent); }
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.lang-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--card);
+}
+.lang-toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.35rem 0.65rem;
+  font: 700 0.75rem/1 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.lang-toggle button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+html[data-theme="dark"] .lang-toggle button[aria-pressed="true"] { color: #0B1220; }
+.icon-btn {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.gh-link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+}
+.gh-link:hover { color: var(--accent); border-color: var(--accent); text-decoration: none; }
+main { width: min(960px, calc(100% - 2rem)); margin: 1.25rem auto 2rem; flex: 1; }
+h1 { font-size: 1.55rem; margin: 0 0 0.35rem; letter-spacing: -0.02em; }
+.lead { color: var(--muted); margin: 0 0 1.1rem; line-height: 1.5; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 0.85rem;
+  box-shadow: var(--shadow);
+}
+.btn {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  padding: 0.55rem 0.95rem;
+}
+.btn:hover { border-color: var(--accent); }
+.btn-accent {
+  background: var(--accent);
+  color: #fff;
+  border-color: transparent;
+  font-weight: 600;
+}
+.btn-accent:hover { filter: brightness(1.06); }
+html[data-theme="dark"] .btn-accent { color: #0B1220; }
+.btn-ghost { background: transparent; color: var(--text); }
+.btn[aria-pressed="true"] {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.site-footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.88rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+}
+.muted { color: var(--muted); }
+.ok { color: var(--ok); }
+.danger { color: var(--danger); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+input, select, textarea {
+  font: inherit;
+  background: var(--input);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+  outline: none;
+}
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+@media (max-width: 640px) {
+  .site-header { align-items: flex-start; }
+}
+
+
+    .cats { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.85rem; }
+    .conv { display: grid; gap: 0.65rem; }
+    .unit-row {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .unit-row input { width: 100%; }
+    .note { font-size: 0.88rem; color: var(--muted); margin: 0.6rem 0 0; line-height: 1.45; }
+    @media (max-width: 520px) {
+      .unit-row { grid-template-columns: 1fr; }
+    }
+
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="https://danielpro.dev">Daniel Marcos <span>· Labs</span></a>
+    <div class="header-right">
+      <span class="muted" style="font-size:0.85rem" data-i18n="tag"></span>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Modo escuro"></button>
+      <a class="gh-link" href="https://github.com/danielcodemoz/unit-converter">GitHub</a>
+    </div>
+  </header>
+  <main>
+
+    <h1 data-i18n="title">Conversor de unidades</h1>
+    <p class="lead" data-i18n="lead">Comprimento, massa, temperatura e volume. Conversão instantânea no browser — sem API de câmbio.</p>
+    <div class="cats" id="cats" role="tablist"></div>
+    <section class="card">
+      <div class="conv" id="rows"></div>
+      <p class="note" data-i18n="note"></p>
+    </section>
+
+  </main>
+  <footer class="site-footer">
+    <span>Daniel Marcos · Labs</span>
+    <span>·</span>
+    <a href="https://danielpro.dev">danielpro.dev</a>
+    <span>·</span>
+    <a href="https://github.com/danielcodemoz/unit-converter" data-i18n="code">Código</a>
+    <span>·</span>
+    <span data-i18n="labnote">Laboratório, não um produto de produção.</span>
+  </footer>
+  <script>
+(function () {
+  var KEY = "dm-labs-theme";
+  var btn = document.getElementById("theme-toggle");
+  var SUN = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+  var MOON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/></svg>';
+  function isDark() { return document.documentElement.getAttribute("data-theme") === "dark"; }
+  function paint() {
+    if (!btn) return;
+    btn.innerHTML = isDark() ? SUN : MOON;
+    var en = (document.documentElement.lang || "pt") === "en";
+    btn.setAttribute("aria-label", isDark() ? (en ? "Light mode" : "Modo claro") : (en ? "Dark mode" : "Modo escuro"));
+  }
+  window.__dmPaintTheme = paint;
+  paint();
+  if (btn) btn.addEventListener("click", function () {
+    var next = isDark() ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+    paint();
+  });
+})();
+
+function dmGetLang() {
+  try {
+    var l = localStorage.getItem("dm-labs-lang");
+    if (l === "en" || l === "pt") return l;
+  } catch (e) {}
+  return "pt";
+}
+function dmSetLang(l) {
+  try { localStorage.setItem("dm-labs-lang", l); } catch (e) {}
+  document.documentElement.lang = l;
+  document.querySelectorAll(".lang-toggle button").forEach(function (b) {
+    b.setAttribute("aria-pressed", b.getAttribute("data-lang") === l ? "true" : "false");
+  });
+  var dict = (window.I18N && window.I18N[l]) || {};
+  document.querySelectorAll("[data-i18n]").forEach(function (el) {
+    var k = el.getAttribute("data-i18n");
+    if (dict[k] != null) el.textContent = dict[k];
+  });
+  document.querySelectorAll("[data-i18n-html]").forEach(function (el) {
+    var k = el.getAttribute("data-i18n-html");
+    if (dict[k] != null) el.innerHTML = dict[k];
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+    var k = el.getAttribute("data-i18n-placeholder");
+    if (dict[k] != null) el.setAttribute("placeholder", dict[k]);
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+    var k = el.getAttribute("data-i18n-aria");
+    if (dict[k] != null) el.setAttribute("aria-label", dict[k]);
+  });
+  if (window.__dmPaintTheme) window.__dmPaintTheme();
+  if (window.onLangChange) window.onLangChange(l);
+}
+document.querySelectorAll(".lang-toggle button").forEach(function (b) {
+  b.addEventListener("click", function () { dmSetLang(b.getAttribute("data-lang")); });
+});
+
+
+window.I18N = {
+  pt: {
+    tag: "Conversor",
+    code: "Código",
+    labnote: "Laboratório, não um produto de produção.",
+    title: "Conversor de unidades",
+    lead: "Comprimento, massa, temperatura e volume. Conversão instantânea no browser — sem API de câmbio.",
+    length: "Comprimento",
+    mass: "Massa",
+    temp: "Temperatura",
+    volume: "Volume",
+    note: "Câmbio MZN/USD não está incluído (sem fonte CORS gratuita fiável). Valores ilustrativos de unidades físicas apenas."
+  },
+  en: {
+    tag: "Converter",
+    code: "Code",
+    labnote: "This is a lab, not a production product.",
+    title: "Unit converter",
+    lead: "Length, mass, temperature and volume. Instant conversion in the browser — no FX API.",
+    length: "Length",
+    mass: "Mass",
+    temp: "Temperature",
+    volume: "Volume",
+    note: "MZN/USD live FX is omitted (no reliable free CORS source). Physical units only."
+  }
+};
+
+(function () {
+  function t(k) {
+    var l = dmGetLang();
+    return (I18N[l] && I18N[l][k]) || I18N.pt[k] || k;
+  }
+  var CATS = {
+    length: [
+      { id: "m", label: "m", toBase: function (v) { return v; }, fromBase: function (v) { return v; } },
+      { id: "km", label: "km", toBase: function (v) { return v * 1000; }, fromBase: function (v) { return v / 1000; } },
+      { id: "cm", label: "cm", toBase: function (v) { return v / 100; }, fromBase: function (v) { return v * 100; } },
+      { id: "mi", label: "mi", toBase: function (v) { return v * 1609.344; }, fromBase: function (v) { return v / 1609.344; } },
+      { id: "ft", label: "ft", toBase: function (v) { return v * 0.3048; }, fromBase: function (v) { return v / 0.3048; } },
+      { id: "in", label: "in", toBase: function (v) { return v * 0.0254; }, fromBase: function (v) { return v / 0.0254; } }
+    ],
+    mass: [
+      { id: "kg", label: "kg", toBase: function (v) { return v; }, fromBase: function (v) { return v; } },
+      { id: "g", label: "g", toBase: function (v) { return v / 1000; }, fromBase: function (v) { return v * 1000; } },
+      { id: "lb", label: "lb", toBase: function (v) { return v * 0.45359237; }, fromBase: function (v) { return v / 0.45359237; } },
+      { id: "oz", label: "oz", toBase: function (v) { return v * 0.028349523125; }, fromBase: function (v) { return v / 0.028349523125; } }
+    ],
+    temp: [
+      { id: "C", label: "°C", toBase: function (v) { return v; }, fromBase: function (v) { return v; } },
+      { id: "F", label: "°F", toBase: function (v) { return (v - 32) * 5 / 9; }, fromBase: function (v) { return v * 9 / 5 + 32; } },
+      { id: "K", label: "K", toBase: function (v) { return v - 273.15; }, fromBase: function (v) { return v + 273.15; } }
+    ],
+    volume: [
+      { id: "L", label: "L", toBase: function (v) { return v; }, fromBase: function (v) { return v; } },
+      { id: "mL", label: "mL", toBase: function (v) { return v / 1000; }, fromBase: function (v) { return v * 1000; } },
+      { id: "gal", label: "gal (US)", toBase: function (v) { return v * 3.785411784; }, fromBase: function (v) { return v / 3.785411784; } },
+      { id: "m3", label: "m³", toBase: function (v) { return v * 1000; }, fromBase: function (v) { return v / 1000; } }
+    ]
+  };
+  var cat = "length";
+  var values = {};
+
+  function fmt(n) {
+    if (!isFinite(n)) return "";
+    var a = Math.abs(n);
+    if (a !== 0 && (a >= 1e7 || a < 1e-6)) return n.toExponential(6);
+    return String(parseFloat(n.toPrecision(10)));
+  }
+
+  function renderCats() {
+    var el = document.getElementById("cats");
+    el.innerHTML = "";
+    ["length", "mass", "temp", "volume"].forEach(function (id) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn";
+      b.setAttribute("aria-pressed", id === cat ? "true" : "false");
+      b.textContent = t(id);
+      b.addEventListener("click", function () { cat = id; values = {}; render(); });
+      el.appendChild(b);
+    });
+  }
+
+  function setFrom(unitId, raw) {
+    var units = CATS[cat];
+    var src = units.filter(function (u) { return u.id === unitId; })[0];
+    var n = parseFloat(String(raw).replace(",", "."));
+    if (raw === "" || !isFinite(n)) {
+      values = {};
+      units.forEach(function (u) {
+        var inp = document.getElementById("u-" + u.id);
+        if (inp && document.activeElement !== inp) inp.value = "";
+      });
+      return;
+    }
+    var base = src.toBase(n);
+    units.forEach(function (u) {
+      values[u.id] = u.fromBase(base);
+      var inp = document.getElementById("u-" + u.id);
+      if (inp && document.activeElement !== inp) inp.value = fmt(values[u.id]);
+    });
+  }
+
+  function renderRows() {
+    var box = document.getElementById("rows");
+    box.innerHTML = "";
+    CATS[cat].forEach(function (u) {
+      var row = document.createElement("div");
+      row.className = "unit-row";
+      var inp = document.createElement("input");
+      inp.type = "text";
+      inp.inputMode = "decimal";
+      inp.id = "u-" + u.id;
+      inp.value = values[u.id] != null ? fmt(values[u.id]) : "";
+      inp.setAttribute("aria-label", u.label);
+      inp.addEventListener("input", function () { setFrom(u.id, inp.value); });
+      var lab = document.createElement("label");
+      lab.setAttribute("for", inp.id);
+      lab.textContent = u.label;
+      lab.style.fontWeight = "600";
+      row.appendChild(inp);
+      row.appendChild(lab);
+      box.appendChild(row);
+    });
+  }
+
+  function render() {
+    renderCats();
+    renderRows();
+  }
+  window.onLangChange = render;
+  render();
+})();
+
+    dmSetLang(dmGetLang());
+  </script>
+</body>
+</html>
