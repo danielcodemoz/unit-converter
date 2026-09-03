@@ -1,9 +1,19 @@
-# Conversor de unidades / Unit converter
+# Conversor de unidades
 
-Conversor de comprimento, massa, temperatura e volume (km/mi, °C/°F, kg/lb). Length, mass, temperature and volume converter.
+Conversor de comprimento, massa, temperatura e volume no browser (km/mi, °C/°F, kg/lb).
 
-**Ao vivo / Live:** https://danielcodemoz.github.io/unit-converter/
+**Demo:** https://danielcodemoz.github.io/unit-converter/
 
-Portfólio: https://danielpro.dev
+## Stack
 
-Isto é um laboratório, não um produto de produção. This is a lab, not a production product.
+- HTML, CSS e JavaScript (`index.html`)
+
+## Correr localmente
+
+Abre `index.html` no browser.
+
+## Autor
+
+Daniel Marcos — consultor de TI em Maputo. Lab público, não é produto de cliente.
+
+https://danielpro.dev
