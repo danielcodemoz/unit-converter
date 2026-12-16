@@ -212,6 +212,7 @@ input:focus, select:focus, textarea:focus {
     }
     .unit-row input { width: 100%; }
     .note { font-size: 0.88rem; color: var(--muted); margin: 0.6rem 0 0; line-height: 1.45; }
+    .err { min-height: 1.2em; color: #b91c1c; font-size: 0.9rem; margin: 0.4rem 0; }
     @media (max-width: 520px) {
       .unit-row { grid-template-columns: 1fr; }
     }
@@ -234,10 +235,14 @@ input:focus, select:focus, textarea:focus {
   <main>
 
     <h1 data-i18n="title">Conversor de unidades</h1>
-    <p class="lead" data-i18n="lead">Comprimento, massa, temperatura e volume. Conversão instantânea no browser — sem API de câmbio.</p>
+    <p class="lead" data-i18n="lead">Comprimento, área, massa, temperatura, volume, tempo e dados (1024 bytes). Conversão neste browser — sem câmbio.</p>
     <div class="cats" id="cats" role="tablist"></div>
     <section class="card">
       <div class="conv" id="rows"></div>
+      <p class="err" id="temp-err" role="alert"></p>
+      <div class="row" style="margin-top:0.75rem">
+        <button type="button" class="btn" id="copy" data-i18n="copy">Copiar valor</button>
+      </div>
       <p class="note" data-i18n="note"></p>
     </section>
 
@@ -318,24 +323,36 @@ window.I18N = {
     code: "Código",
     labnote: "Laboratório, não um produto de produção.",
     title: "Conversor de unidades",
-    lead: "Comprimento, massa, temperatura e volume. Conversão instantânea no browser — sem API de câmbio.",
+    lead: "Comprimento, área, massa, temperatura, volume, tempo e dados (1024 bytes). Conversão neste browser — sem câmbio.",
     length: "Comprimento",
+    area: "Área",
     mass: "Massa",
     temp: "Temperatura",
     volume: "Volume",
-    note: "Câmbio MZN/USD não está incluído (sem fonte CORS gratuita fiável). Valores ilustrativos de unidades físicas apenas."
+    time: "Tempo",
+    data: "Dados",
+    copy: "Copiar valor",
+    copied: "Copiado.",
+    absZero: "Abaixo do zero absoluto (0 K). Essa temperatura não existe.",
+    note: "Dados usam 1024 bytes. Câmbio MZN/USD não está incluído. Nada abaixo de 0 K é mostrado."
   },
   en: {
     tag: "Converter",
     code: "Code",
     labnote: "This is a lab, not a production product.",
     title: "Unit converter",
-    lead: "Length, mass, temperature and volume. Instant conversion in the browser — no FX API.",
+    lead: "Length, area, mass, temperature, volume, time and data (1024 bytes). Conversion in this browser — no FX.",
     length: "Length",
+    area: "Area",
     mass: "Mass",
     temp: "Temperature",
     volume: "Volume",
-    note: "MZN/USD live FX is omitted (no reliable free CORS source). Physical units only."
+    time: "Time",
+    data: "Data",
+    copy: "Copy value",
+    copied: "Copied.",
+    absZero: "Below absolute zero (0 K). That temperature does not exist.",
+    note: "Data uses 1024 bytes. MZN/USD FX is omitted. Nothing below 0 K is shown."
   }
 };
 
@@ -369,10 +386,33 @@ window.I18N = {
       { id: "mL", label: "mL", toBase: function (v) { return v / 1000; }, fromBase: function (v) { return v * 1000; } },
       { id: "gal", label: "gal (US)", toBase: function (v) { return v * 3.785411784; }, fromBase: function (v) { return v / 3.785411784; } },
       { id: "m3", label: "m³", toBase: function (v) { return v * 1000; }, fromBase: function (v) { return v / 1000; } }
+    ],
+    area: [
+      { id: "m2", label: "m²", toBase: function (v) { return v; }, fromBase: function (v) { return v; } },
+      { id: "ha", label: "ha", toBase: function (v) { return v * 10000; }, fromBase: function (v) { return v / 10000; } },
+      { id: "acre", label: "acre", toBase: function (v) { return v * 4046.8564224; }, fromBase: function (v) { return v / 4046.8564224; } },
+      { id: "ft2", label: "ft²", toBase: function (v) { return v * 0.09290304; }, fromBase: function (v) { return v / 0.09290304; } }
+    ],
+    time: [
+      { id: "s", label: "s", toBase: function (v) { return v; }, fromBase: function (v) { return v; } },
+      { id: "min", label: "min", toBase: function (v) { return v * 60; }, fromBase: function (v) { return v / 60; } },
+      { id: "h", label: "h", toBase: function (v) { return v * 3600; }, fromBase: function (v) { return v / 3600; } },
+      { id: "d", label: "d", toBase: function (v) { return v * 86400; }, fromBase: function (v) { return v / 86400; } }
+    ],
+    data: [
+      { id: "B", label: "B", toBase: function (v) { return v; }, fromBase: function (v) { return v; } },
+      { id: "KB", label: "KB", toBase: function (v) { return v * 1024; }, fromBase: function (v) { return v / 1024; } },
+      { id: "MB", label: "MB", toBase: function (v) { return v * 1048576; }, fromBase: function (v) { return v / 1048576; } },
+      { id: "GB", label: "GB", toBase: function (v) { return v * 1073741824; }, fromBase: function (v) { return v / 1073741824; } }
     ]
   };
+  var ORDER = ["length", "area", "mass", "temp", "volume", "time", "data"];
   var cat = "length";
   var values = {};
+  try {
+    var saved = JSON.parse(localStorage.getItem("unit-conv-v1") || "null");
+    if (saved && CATS[saved.cat]) { cat = saved.cat; values = saved.values || {}; }
+  } catch (e) {}
 
   function fmt(n) {
     if (!isFinite(n)) return "";
@@ -384,13 +424,13 @@ window.I18N = {
   function renderCats() {
     var el = document.getElementById("cats");
     el.innerHTML = "";
-    ["length", "mass", "temp", "volume"].forEach(function (id) {
+    ORDER.forEach(function (id) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "btn";
       b.setAttribute("aria-pressed", id === cat ? "true" : "false");
       b.textContent = t(id);
-      b.addEventListener("click", function () { cat = id; values = {}; render(); });
+      b.addEventListener("click", function () { cat = id; values = {}; document.getElementById("temp-err").textContent = ""; persist(); render(); });
       el.appendChild(b);
     });
   }
@@ -399,20 +439,38 @@ window.I18N = {
     var units = CATS[cat];
     var src = units.filter(function (u) { return u.id === unitId; })[0];
     var n = parseFloat(String(raw).replace(",", "."));
+    var errEl = document.getElementById("temp-err");
     if (raw === "" || !isFinite(n)) {
       values = {};
+      if (errEl) errEl.textContent = "";
       units.forEach(function (u) {
         var inp = document.getElementById("u-" + u.id);
         if (inp && document.activeElement !== inp) inp.value = "";
       });
+      persist();
       return;
     }
     var base = src.toBase(n);
+    if (cat === "temp" && base < -273.15 - 1e-6) {
+      if (errEl) errEl.textContent = t("absZero");
+      units.forEach(function (u) {
+        if (u.id === unitId) return;
+        values[u.id] = null;
+        var inp = document.getElementById("u-" + u.id);
+        if (inp) inp.value = "";
+      });
+      return;
+    }
+    if (errEl) errEl.textContent = "";
     units.forEach(function (u) {
       values[u.id] = u.fromBase(base);
       var inp = document.getElementById("u-" + u.id);
       if (inp && document.activeElement !== inp) inp.value = fmt(values[u.id]);
     });
+    persist();
+  }
+  function persist() {
+    try { localStorage.setItem("unit-conv-v1", JSON.stringify({ cat: cat, values: values })); } catch (e) {}
   }
 
   function renderRows() {
@@ -443,6 +501,23 @@ window.I18N = {
     renderRows();
   }
   window.onLangChange = render;
+  document.getElementById("copy").addEventListener("click", function () {
+    var el = document.activeElement;
+    var text = "";
+    if (el && el.id && el.id.indexOf("u-") === 0) text = el.value;
+    if (!text) {
+      var first = CATS[cat][0];
+      if (first && values[first.id] != null) text = fmt(values[first.id]);
+    }
+    if (!text) return;
+    var done = function () {
+      var toast = document.getElementById("temp-err");
+      if (toast && !toast.textContent) toast.textContent = t("copied");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { done(); });
+    }
+  });
   render();
 })();
 
