@@ -1,6 +1,6 @@
 # Conversor de unidades
 
-Conversor de comprimento, massa, temperatura e volume no browser (km/mi, °C/°F, kg/lb).
+Conversor de comprimento, área, massa, temperatura, volume, tempo e dados (1024 bytes) neste browser. Temperaturas abaixo de 0 K são recusadas. Não há câmbio. O último valor fica neste browser e pode ser copiado.
 
 **Demo:** https://danielcodemoz.github.io/unit-converter/
 
