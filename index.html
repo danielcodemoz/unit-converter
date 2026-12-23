@@ -217,7 +217,9 @@ input:focus, select:focus, textarea:focus {
       .unit-row { grid-template-columns: 1fr; }
     }
 
-  </style>
+  html[data-theme="light"]{--accent:#176C98;--bg:#F4F9FD;--accent-dim:#E0F2FE;--header-wash:#E0F2FE} h1{font-size:clamp(1.7rem,3vw,2.4rem)} .unit-row{grid-template-columns:minmax(0,1fr) 90px} .unit-row input{font-variant-numeric:tabular-nums;font-size:1.1rem;padding:.8rem} .cats .btn{border-radius:999px} @media(max-width:520px){.unit-row{grid-template-columns:minmax(0,1fr) 65px}} 
+.card{border-radius:22px;border-top:3px solid var(--accent)} .unit-row label{padding:.8rem;border-radius:10px;background:var(--accent-dim);color:var(--accent);text-align:center} .btn{min-height:44px}
+*{scrollbar-color:var(--muted) var(--bg);scrollbar-width:thin} @media(max-width:520px){.header-right{flex-wrap:wrap}.site-footer{overflow-wrap:anywhere} button{min-height:40px}} </style>
 </head>
 <body>
   <header class="site-header">
@@ -236,7 +238,7 @@ input:focus, select:focus, textarea:focus {
 
     <h1 data-i18n="title">Conversor de unidades</h1>
     <p class="lead" data-i18n="lead">Comprimento, área, massa, temperatura, volume, tempo e dados (1024 bytes). Conversão neste browser — sem câmbio.</p>
-    <div class="cats" id="cats" role="tablist"></div>
+    <div class="cats" id="cats" role="group" aria-label="Categories"></div>
     <section class="card">
       <div class="conv" id="rows"></div>
       <p class="err" id="temp-err" role="alert"></p>
@@ -332,7 +334,7 @@ window.I18N = {
     time: "Tempo",
     data: "Dados",
     copy: "Copiar valor",
-    copied: "Copiado.",
+    copied: "Copiado.", copyFailed:"Não foi possível copiar.", overflow:"Valor demasiado grande.",
     absZero: "Abaixo do zero absoluto (0 K). Essa temperatura não existe.",
     note: "Dados usam 1024 bytes. Câmbio MZN/USD não está incluído. Nada abaixo de 0 K é mostrado."
   },
@@ -350,7 +352,7 @@ window.I18N = {
     time: "Time",
     data: "Data",
     copy: "Copy value",
-    copied: "Copied.",
+    copied: "Copied.", copyFailed:"Copy failed.", overflow:"Value too large.",
     absZero: "Below absolute zero (0 K). That temperature does not exist.",
     note: "Data uses 1024 bytes. MZN/USD FX is omitted. Nothing below 0 K is shown."
   }
@@ -438,9 +440,10 @@ window.I18N = {
   function setFrom(unitId, raw) {
     var units = CATS[cat];
     var src = units.filter(function (u) { return u.id === unitId; })[0];
-    var n = parseFloat(String(raw).replace(",", "."));
+    var cleaned = String(raw).trim().replace(",", ".");
+    var n = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(cleaned) ? Number(cleaned) : NaN;
     var errEl = document.getElementById("temp-err");
-    if (raw === "" || !isFinite(n)) {
+    if (!cleaned || !isFinite(n)) {
       values = {};
       if (errEl) errEl.textContent = "";
       units.forEach(function (u) {
@@ -451,14 +454,16 @@ window.I18N = {
       return;
     }
     var base = src.toBase(n);
-    if (cat === "temp" && base < -273.15 - 1e-6) {
-      if (errEl) errEl.textContent = t("absZero");
+    if (!isFinite(base) || (cat === "temp" && base < -273.15 - 1e-6)) {
+      values = {};
+      if (errEl) errEl.textContent = isFinite(base) ? t("absZero") : t("overflow");
       units.forEach(function (u) {
         if (u.id === unitId) return;
         values[u.id] = null;
         var inp = document.getElementById("u-" + u.id);
         if (inp) inp.value = "";
       });
+      persist();
       return;
     }
     if (errEl) errEl.textContent = "";
@@ -473,7 +478,9 @@ window.I18N = {
     try { localStorage.setItem("unit-conv-v1", JSON.stringify({ cat: cat, values: values })); } catch (e) {}
   }
 
+  var lastInput = null;
   function renderRows() {
+    lastInput = null;
     var box = document.getElementById("rows");
     box.innerHTML = "";
     CATS[cat].forEach(function (u) {
@@ -485,6 +492,7 @@ window.I18N = {
       inp.id = "u-" + u.id;
       inp.value = values[u.id] != null ? fmt(values[u.id]) : "";
       inp.setAttribute("aria-label", u.label);
+      inp.addEventListener("focus", function () { lastInput = inp; });
       inp.addEventListener("input", function () { setFrom(u.id, inp.value); });
       var lab = document.createElement("label");
       lab.setAttribute("for", inp.id);
@@ -502,9 +510,9 @@ window.I18N = {
   }
   window.onLangChange = render;
   document.getElementById("copy").addEventListener("click", function () {
-    var el = document.activeElement;
+    var el = lastInput;
     var text = "";
-    if (el && el.id && el.id.indexOf("u-") === 0) text = el.value;
+    if (el && el.id && values[el.id.slice(2)] != null) text = fmt(values[el.id.slice(2)]);
     if (!text) {
       var first = CATS[cat][0];
       if (first && values[first.id] != null) text = fmt(values[first.id]);
@@ -515,8 +523,8 @@ window.I18N = {
       if (toast && !toast.textContent) toast.textContent = t("copied");
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(function () { done(); });
-    }
+      navigator.clipboard.writeText(text).then(done).catch(function () { document.getElementById("temp-err").textContent = t("copyFailed"); });
+    } else { document.getElementById("temp-err").textContent = t("copyFailed"); }
   });
   render();
 })();
