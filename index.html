@@ -220,6 +220,20 @@ input:focus, select:focus, textarea:focus {
   html[data-theme="light"]{--accent:#176C98;--bg:#F4F9FD;--accent-dim:#E0F2FE;--header-wash:#E0F2FE} h1{font-size:clamp(1.7rem,3vw,2.4rem)} .unit-row{grid-template-columns:minmax(0,1fr) 90px} .unit-row input{font-variant-numeric:tabular-nums;font-size:1.1rem;padding:.8rem} .cats .btn{border-radius:999px} @media(max-width:520px){.unit-row{grid-template-columns:minmax(0,1fr) 65px}} 
 .card{border-radius:22px;border-top:3px solid var(--accent)} .unit-row label{padding:.8rem;border-radius:10px;background:var(--accent-dim);color:var(--accent);text-align:center} .btn{min-height:44px}
 *{scrollbar-color:var(--muted) var(--bg);scrollbar-width:thin} @media(max-width:520px){.header-right{flex-wrap:wrap}.site-footer{overflow-wrap:anywhere} button{min-height:40px}} </style>
+<style>
+.lab-tools{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;padding:.8rem 1rem;margin:1rem 0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--accent) 7%,var(--card,var(--panel)));font-variant-numeric:tabular-nums}
+.lab-tools>*{min-width:0;max-width:100%}
+.lab-tools :is(button,select,input){background:var(--card,var(--panel));border:1px solid color-mix(in srgb,currentColor 21%,transparent);color:var(--text);min-height:40px;padding:.5rem .75rem;border-radius:10px;font:inherit;font-size:.88rem}
+.lab-tools button{cursor:pointer;font-weight:600}
+.lab-tools button:is(:hover,[aria-pressed=true]){color:var(--accent);border-color:currentColor;background:var(--accent-dim)}
+.lab-tools small{color:var(--muted)}
+.lab-tools strong{margin-right:auto}
+main :is(input,select,button,textarea):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+main :is(.panel,.card){min-width:0}
+@media(max-width:520px){.lab-tools{padding:.65rem;gap:.5rem}.lab-tools strong{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){main *,main *:before{transition:none!important}}
+.equation strong{overflow-wrap:anywhere;color:var(--accent)}.equation button:disabled{opacity:.6}.unit-row:focus-within label{box-shadow:inset 0 0 0 2px currentColor}
+</style>
 </head>
 <body>
   <header class="site-header">
@@ -240,6 +254,11 @@ input:focus, select:focus, textarea:focus {
     <p class="lead" data-i18n="lead">Comprimento, área, massa, temperatura, volume, tempo e dados (1024 bytes). Conversão neste browser — sem câmbio.</p>
     <div class="cats" id="cats" role="group" aria-label="Categories"></div>
     <section class="card">
+      <div class="lab-tools equation">
+        <strong id="equation"></strong>
+        <select aria-label="→" id="target-unit"></select>
+        <button type="button" id="copy-result"></button>
+      </div>
       <div class="conv" id="rows"></div>
       <p class="err" id="temp-err" role="alert"></p>
       <div class="row" style="margin-top:0.75rem">
@@ -437,7 +456,28 @@ window.I18N = {
     });
   }
 
+  var currentUnit, target = document.getElementById("target-unit");
+  var copyResult = document.getElementById("copy-result");
+  function equation() {
+    var source = CATS[cat].find(u => u.id === currentUnit);
+    var dest = CATS[cat].find(u => u.id === target.value);
+    var en = dmGetLang() === "en";
+    target.setAttribute("aria-label",en ? "Target unit" : "Unidade de destino");
+    copyResult.textContent = en ? "Copy result" : "Copiar resultado";
+    copyResult.disabled = !source || !dest || values[source.id] == null || values[dest.id] == null;
+    document.getElementById("equation").textContent = copyResult.disabled
+      ? (en ? "Type a value below" : "Introduz um valor abaixo")
+      : fmt(values[source.id]) + " " + source.label + " = " + fmt(values[dest.id]) + " " + dest.label;
+  }
+  target.onchange = equation;
+  copyResult.onclick = function () {
+    var previous = lastInput;
+    lastInput = document.getElementById("u-"+target.value);
+    document.getElementById("copy").click();
+    lastInput = previous;
+  };
   function setFrom(unitId, raw) {
+    currentUnit = unitId;
     var units = CATS[cat];
     var src = units.filter(function (u) { return u.id === unitId; })[0];
     var cleaned = String(raw).trim().replace(",", ".");
@@ -481,6 +521,11 @@ window.I18N = {
   var lastInput = null;
   function renderRows() {
     lastInput = null;
+    var old = target.value;
+    target.replaceChildren(...CATS[cat].map(u => new Option(u.label, u.id)));
+    if (!CATS[cat].some(u => u.id === currentUnit)) currentUnit = CATS[cat][0].id;
+    target.value = CATS[cat].some(u => u.id === old) ? old : CATS[cat][1].id;
+    equation();
     var box = document.getElementById("rows");
     box.innerHTML = "";
     CATS[cat].forEach(function (u) {
@@ -493,7 +538,9 @@ window.I18N = {
       inp.value = values[u.id] != null ? fmt(values[u.id]) : "";
       inp.setAttribute("aria-label", u.label);
       inp.addEventListener("focus", function () { lastInput = inp; });
-      inp.addEventListener("input", function () { setFrom(u.id, inp.value); });
+      inp.addEventListener("input", function () { setFrom(u.id, inp.value);
+        if (target.value === u.id) target.value = CATS[cat].find(other => other.id !== u.id).id;
+        equation(); });
       var lab = document.createElement("label");
       lab.setAttribute("for", inp.id);
       lab.textContent = u.label;
