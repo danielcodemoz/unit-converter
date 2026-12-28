@@ -234,6 +234,13 @@ main :is(.panel,.card){min-width:0}
 @media(prefers-reduced-motion:reduce){main *,main *:before{transition:none!important}}
 .equation strong{overflow-wrap:anywhere;color:var(--accent)}.equation button:disabled{opacity:.6}.unit-row:focus-within label{box-shadow:inset 0 0 0 2px currentColor}
 </style>
+<style>
+.site-header{backdrop-filter:blur(16px);gap:10px}.header-right{gap:8px;align-items:center}main h1{letter-spacing:-.042em;line-height:1.13;text-wrap:balance}.lead{max-width:70ch;line-height:1.65}.card{border-radius:16px;box-shadow:0 5px 22px #13273e0b}.btn,.btn-ghost,.btn-gold{min-height:38px}main :is(input,select,textarea){max-width:100%;min-width:0}main :is(.card,.panel){min-width:0}@media(max-width:540px){.site-header{flex-wrap:wrap}.header-right{flex-wrap:wrap;justify-content:flex-end}main h1{font-size:clamp(1.7rem,7vw,2.2rem)}main .card{padding:14px}.toolbar,.actions{flex-wrap:wrap}}
+#equation{font-size:clamp(1.1rem,2.2vw,1.5rem);letter-spacing:-.02em;line-height:1.35;overflow-wrap:anywhere}#target-unit,#copy-result{min-height:42px}.cats{gap:6px;flex-wrap:wrap}.cats button{min-height:38px}.rows input{font-size:1rem;min-height:46px;font-variant-numeric:tabular-nums}.rows :focus-within{border-color:var(--accent)}#copy-result:disabled{cursor:not-allowed;opacity:.6}
+:is(button,a,input,textarea,select,summary):focus-visible{outline:3px solid var(--accent,#879efa);outline-offset:3px}
+@media(pointer:coarse){button:not(.cell){min-height:40px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a,input{transition:none!important}}
+</style>
 </head>
 <body>
   <header class="site-header">
